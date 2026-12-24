@@ -1,0 +1,1986 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="rgb(7,8,8)">
+  <title>2027 // Mechanical Sympathy // Heretek Forge</title>
+
+  <style>
+    :root {
+      --void: rgb(7,8,8);
+      --iron: rgb(15,17,16);
+      --iron2: rgb(27,27,22);
+      --brass: rgb(184,137,64);
+      --brass-hot: rgb(238,176,72);
+      --bronze: rgb(113,75,38);
+      --crimson: rgb(197,55,48);
+      --red: rgb(231,78,67);
+      --emerald: rgb(63,218,135);
+      --cyan: rgb(85,221,210);
+      --bone: rgb(224,211,179);
+      --ash: rgb(137,132,116);
+      --wire: rgba(211,158,71,.44);
+      --shadow: 0 25px 85px rgba(0,0,0,.78);
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      overflow: hidden;
+      color: var(--bone);
+      background: var(--void);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      letter-spacing: .035em;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    .node:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 4px;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(88,83,45,.2), transparent 30%),
+        radial-gradient(circle at 84% 20%, rgba(130,38,28,.17), transparent 24%),
+        linear-gradient(135deg, rgb(10,12,11), rgb(25,24,19) 48%, rgb(7,8,8));
+    }
+
+    #app::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse at center,
+        transparent 42%,
+        rgba(0,0,0,.63) 100%
+      );
+      mix-blend-mode: multiply;
+    }
+
+    #space {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      width: 100%;
+      height: 100%;
+      opacity: .75;
+      mix-blend-mode: screen;
+    }
+
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      z-index: 19;
+      pointer-events: none;
+      opacity: .14;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0 3px,
+        rgba(255,255,255,.18) 4px,
+        transparent 5px 8px
+      );
+      mix-blend-mode: overlay;
+    }
+
+    .scanlines::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255,170,58,.1),
+        transparent
+      );
+      transform: translateX(-100%);
+      animation: scan 9s linear infinite;
+    }
+
+    @keyframes scan {
+      to { transform: translateX(100%); }
+    }
+
+    .chrome {
+      position: relative;
+      z-index: 40;
+      transition: opacity .35s ease;
+    }
+
+    .topbar {
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 9px 18px;
+      border-bottom: 1px solid var(--wire);
+      background: rgba(5,7,6,.9);
+      box-shadow: 0 9px 30px rgba(0,0,0,.38);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .sigil {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 38px;
+      border: 2px solid var(--brass);
+      color: var(--brass-hot);
+      background: radial-gradient(
+        circle,
+        rgba(255,190,78,.18),
+        transparent 63%
+      );
+      clip-path: polygon(
+        14% 0,86% 0,100% 14%,100% 86%,
+        86% 100%,14% 100%,0 86%,0 14%
+      );
+      font-weight: 900;
+      font-size: 11px;
+      box-shadow:
+        inset 0 0 0 4px rgba(184,137,64,.15),
+        0 0 19px rgba(238,176,72,.2);
+    }
+
+    .brand strong {
+      display: block;
+      color: var(--brass-hot);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .brand small {
+      display: block;
+      margin-top: 4px;
+      color: var(--ash);
+      font-size: 9px;
+      white-space: nowrap;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--emerald);
+      font-size: 9px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+      animation: pulse 1.7s infinite;
+    }
+
+    @keyframes pulse {
+      50% {
+        opacity: .35;
+        transform: scale(.6);
+      }
+    }
+
+    .toolbar {
+      position: absolute;
+      top: 82px;
+      left: 17px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .tool,
+    .filter {
+      cursor: pointer;
+      padding: 8px 10px;
+      border: 1px solid rgba(184,137,64,.55);
+      background: rgba(10,11,9,.82);
+      color: var(--ash);
+      font-size: 9px;
+      text-transform: uppercase;
+      transition: .18s ease;
+    }
+
+    .tool:hover,
+    .filter:hover,
+    .filter.active {
+      color: var(--brass-hot);
+      border-color: var(--brass-hot);
+      background: rgba(113,75,38,.32);
+    }
+
+    .filter.removed.active {
+      color: var(--red);
+      border-color: var(--red);
+    }
+
+    .filter.added.active {
+      color: var(--emerald);
+      border-color: var(--emerald);
+    }
+
+    .filters {
+      display: flex;
+      gap: 4px;
+    }
+
+    .legend {
+      position: absolute;
+      top: 82px;
+      right: 17px;
+      color: var(--ash);
+      font-size: 9px;
+      line-height: 1.8;
+      text-align: right;
+    }
+
+    .legend .minus { color: var(--red); }
+    .legend .plus { color: var(--emerald); }
+
+    .environment {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .corner {
+      position: absolute;
+      width: 95px;
+      height: 95px;
+      border-color: var(--brass);
+      opacity: .62;
+    }
+
+    .corner::after {
+      content: "0101 // FORGE";
+      position: absolute;
+      color: var(--ash);
+      font-size: 8px;
+      white-space: nowrap;
+    }
+
+    .corner.tl {
+      left: 26px;
+      top: 105px;
+      border-left: 2px solid;
+      border-top: 2px solid;
+    }
+
+    .corner.tr {
+      right: 26px;
+      top: 105px;
+      border-right: 2px solid;
+      border-top: 2px solid;
+    }
+
+    .corner.bl {
+      left: 26px;
+      bottom: 74px;
+      border-left: 2px solid;
+      border-bottom: 2px solid;
+    }
+
+    .corner.br {
+      right: 26px;
+      bottom: 74px;
+      border-right: 2px solid;
+      border-bottom: 2px solid;
+    }
+
+    .corner.tl::after { left: 8px; top: 9px; }
+    .corner.tr::after { right: 8px; top: 9px; }
+    .corner.bl::after { left: 8px; bottom: 9px; }
+    .corner.br::after { right: 8px; bottom: 9px; }
+
+    .rivet {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle at 35% 30%,
+        var(--brass-hot),
+        var(--bronze) 45%,
+        rgb(20,18,14) 70%
+      );
+      border: 1px solid var(--brass);
+      box-shadow: 0 0 9px rgba(238,176,72,.25);
+    }
+
+    .rivet.r1 { left: 42px; top: 120px; }
+    .rivet.r2 { right: 42px; top: 120px; }
+    .rivet.r3 { left: 42px; bottom: 89px; }
+    .rivet.r4 { right: 42px; bottom: 89px; }
+
+    .status-block {
+      position: absolute;
+      width: 210px;
+      padding: 10px 12px;
+      border: 1px solid rgba(184,137,64,.38);
+      background: rgba(9,11,9,.7);
+      color: var(--ash);
+      font-size: 8px;
+      line-height: 1.7;
+      box-shadow: inset 0 0 14px rgba(113,75,38,.16);
+    }
+
+    .status-block strong {
+      color: var(--emerald);
+      font-weight: 500;
+    }
+
+    .status-block.left {
+      left: 38px;
+      top: 245px;
+    }
+
+    .status-block.right {
+      right: 38px;
+      top: 245px;
+    }
+
+    .data-stream {
+      position: absolute;
+      color: rgba(85,221,210,.52);
+      font-size: 8px;
+      line-height: 1.9;
+      writing-mode: vertical-rl;
+      letter-spacing: .24em;
+    }
+
+    .data-stream.a {
+      left: 24px;
+      top: 330px;
+    }
+
+    .data-stream.b {
+      right: 24px;
+      top: 350px;
+      color: rgba(255,190,78,.46);
+    }
+
+    .telemetry {
+      position: absolute;
+      left: 50%;
+      bottom: 37px;
+      z-index: 41;
+      width: min(690px,72vw);
+      transform: translateX(-50%);
+      padding: 8px 13px;
+      border: 1px solid rgba(184,137,64,.58);
+      background: rgba(8,10,8,.88);
+      color: var(--ash);
+      font-size: 8px;
+      box-shadow:
+        inset 0 0 12px rgba(113,75,38,.16),
+        0 0 16px rgba(0,0,0,.36);
+    }
+
+    .telemetry strong {
+      color: var(--brass-hot);
+      font-weight: 500;
+    }
+
+    .telemetry em {
+      color: var(--emerald);
+      font-style: normal;
+    }
+
+    #scene {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      perspective: 1700px;
+      perspective-origin: 50% 48%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #scene.dragging {
+      cursor: grabbing;
+    }
+
+    #world {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1px;
+      height: 1px;
+      transform:
+        translate(-50%,-50%)
+        rotateX(-5deg)
+        rotateY(-8deg)
+        scale(.63);
+      transition: transform .7s cubic-bezier(.16,.8,.22,1);
+    }
+
+    #world.manual {
+      transition: none;
+    }
+
+    .cable {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: var(--length);
+      height: 18px;
+      transform-origin: 0 50%;
+      transform: translateY(-50%) rotate(var(--angle));
+      pointer-events: none;
+      opacity: .82;
+    }
+
+    .cable::before {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgb(49,36,24) 0 16px,
+        var(--brass) 16px 23px,
+        rgb(49,36,24) 23px 31px
+      );
+      border-top: 1px solid var(--brass);
+      border-bottom: 1px solid rgba(197,55,48,.6);
+      box-shadow: 0 0 7px rgba(238,176,72,.25);
+    }
+
+    .cable::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 3px;
+      height: 1px;
+      background: linear-gradient(90deg, var(--cyan), transparent 80%);
+      box-shadow: 0 11px 0 rgba(85,221,210,.65);
+    }
+
+    .cable i {
+      position: absolute;
+      right: 0;
+      top: 3px;
+      width: 15px;
+      height: 12px;
+      border: 2px solid var(--brass-hot);
+      background: var(--iron);
+      clip-path: polygon(
+        0 25%,20% 25%,20% 0,80% 0,80% 25%,
+        100% 25%,100% 75%,80% 75%,80% 100%,
+        20% 100%,20% 75%,0 75%
+      );
+    }
+
+    .core {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 430px;
+      min-height: 320px;
+      transform: translate(-50%,-50%) translateZ(130px);
+      padding: 34px 29px 27px;
+      text-align: center;
+      background: linear-gradient(
+        145deg,
+        rgba(53,43,27,.97),
+        rgba(8,12,10,.98) 53%,
+        rgba(24,34,26,.98)
+      );
+      border: 2px solid var(--brass);
+      box-shadow:
+        inset 0 0 0 6px rgba(184,137,64,.11),
+        inset 0 0 40px rgba(184,137,64,.14),
+        var(--shadow),
+        0 0 50px rgba(238,176,72,.22);
+      clip-path: polygon(
+        0 8%,4% 8%,4% 0,96% 0,96% 8%,100% 8%,
+        100% 92%,96% 92%,96% 100%,4% 100%,4% 92%,0 92%
+      );
+      pointer-events: none;
+      user-select: none;
+      animation: cogitator-flicker 7s infinite;
+    }
+
+    .core::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(238,176,72,.35);
+      clip-path: polygon(
+        0 9%,5% 9%,5% 0,95% 0,95% 9%,100% 9%,
+        100% 91%,95% 91%,95% 100%,5% 100%,5% 91%,0 91%
+      );
+    }
+
+    .core::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -1px;
+      width: 210px;
+      height: 6px;
+      transform: translateX(-50%);
+      background: repeating-linear-gradient(
+        90deg,
+        var(--crimson) 0 10px,
+        var(--brass-hot) 10px 17px,
+        transparent 17px 26px
+      );
+    }
+
+    @keyframes cogitator-flicker {
+      0%,96%,100% { filter: brightness(1); }
+      97% { filter: brightness(1.3); }
+      98% { filter: brightness(.83); }
+    }
+
+    .core-kicker {
+      color: var(--emerald);
+      font-size: 11px;
+      letter-spacing: .13em;
+    }
+
+    .core h1 {
+      margin: 19px 0 8px;
+      color: var(--brass-hot);
+      font-size: 23px;
+      line-height: 1.18;
+    }
+
+    .core h1 span {
+      display: block;
+      margin-top: 10px;
+      color: var(--bone);
+      font-size: 13px;
+      letter-spacing: .08em;
+    }
+
+    .core-subtitle {
+      margin: 19px auto 0;
+      max-width: 330px;
+      color: var(--cyan);
+      font-size: 11px;
+      line-height: 1.55;
+    }
+
+    .core-rule {
+      height: 1px;
+      margin: 18px 0;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        var(--brass-hot),
+        transparent
+      );
+    }
+
+    .core-quote {
+      color: var(--bone);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .core-meta {
+      display: flex;
+      justify-content: center;
+      gap: 17px;
+      margin-top: 19px;
+      color: var(--ash);
+      font-size: 9px;
+    }
+
+    #nodes {
+      position: absolute;
+      inset: 0;
+    }
+
+    .node {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 430px;
+      transform:
+        translate(-50%,-50%)
+        translate3d(var(--x),var(--y),var(--z))
+        rotateZ(var(--r));
+      padding: 0;
+      border: 2px solid var(--bronze);
+      background: linear-gradient(
+        145deg,
+        rgba(29,29,23,.98),
+        rgba(8,11,10,.97)
+      );
+      box-shadow:
+        var(--shadow),
+        inset 0 0 0 5px rgba(113,75,38,.18),
+        0 0 0 1px rgba(238,176,72,.18);
+      cursor: pointer;
+      text-align: left;
+      overflow: hidden;
+      transition:
+        transform .32s ease,
+        border-color .2s,
+        box-shadow .2s;
+      user-select: none;
+    }
+
+    .node::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      z-index: 5;
+      pointer-events: none;
+      border: 1px solid rgba(238,176,72,.18);
+      clip-path: polygon(
+        0 5%,4% 5%,4% 0,96% 0,96% 5%,100% 5%,
+        100% 95%,96% 95%,96% 100%,4% 100%,4% 95%,0 95%
+      );
+    }
+
+    .node::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: linear-gradient(
+        90deg,
+        var(--crimson),
+        var(--brass-hot),
+        var(--emerald)
+      );
+    }
+
+    .node:hover {
+      z-index: 50;
+      border-color: var(--brass-hot);
+      box-shadow:
+        var(--shadow),
+        0 0 38px rgba(238,176,72,.32),
+        inset 0 0 0 5px rgba(238,176,72,.15);
+      transform:
+        translate(-50%,-50%)
+        translate3d(var(--x),var(--y),calc(var(--z) + 55px))
+        rotateZ(0deg)
+        scale(1.04);
+    }
+
+    .node-head {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 17px 11px;
+      border-bottom: 1px solid rgba(184,137,64,.38);
+      background: linear-gradient(
+        90deg,
+        rgba(113,75,38,.38),
+        rgba(8,11,10,.5)
+      );
+    }
+
+    .node-tag {
+      color: var(--brass-hot);
+      font-size: 10px;
+    }
+
+    .node-title {
+      margin: 6px 0 0;
+      color: var(--bone);
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .node-title em {
+      color: var(--emerald);
+      font-style: normal;
+    }
+
+    .node-open {
+      color: var(--cyan);
+      font-size: 17px;
+    }
+
+    .visual-frame {
+      position: relative;
+      z-index: 6;
+      height: 215px;
+      margin: 10px 13px 0;
+      overflow: hidden;
+      border: 2px solid var(--bronze);
+      background: rgb(6,9,8);
+      box-shadow:
+        inset 0 0 30px rgba(0,0,0,.75),
+        0 0 15px rgba(0,0,0,.45);
+    }
+
+    .visual-frame::before,
+    .modal-visual::before {
+      content: "SELF-CONTAINED SCHEMATIC // GENERATED INLINE";
+      position: absolute;
+      z-index: 2;
+      left: 8px;
+      top: 7px;
+      color: rgba(255,190,78,.72);
+      font-size: 8px;
+      text-shadow: 0 1px 2px rgb(0 0 0);
+      pointer-events: none;
+    }
+
+    .visual-frame::after,
+    .modal-visual::after {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        135deg,
+        transparent 55%,
+        rgba(255,190,78,.13)
+      );
+      mix-blend-mode: screen;
+    }
+
+    .visual-frame svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .diff {
+      position: relative;
+      z-index: 6;
+      padding: 10px 13px 11px;
+      background: rgba(4,6,5,.88);
+      font-size: 9px;
+      line-height: 1.39;
+    }
+
+    .diff-line {
+      display: grid;
+      grid-template-columns: 16px 1fr;
+      gap: 4px;
+      padding: 2px 5px;
+      border-left: 2px solid transparent;
+    }
+
+    .diff-line.removed {
+      color: var(--red);
+      background: rgba(197,55,48,.095);
+      border-left-color: var(--crimson);
+    }
+
+    .diff-line.added {
+      color: var(--emerald);
+      background: rgba(63,218,135,.08);
+      border-left-color: var(--emerald);
+    }
+
+    .diff-line.context {
+      color: var(--ash);
+    }
+
+    .diff-line .sign {
+      font-weight: 900;
+    }
+
+    .node-foot {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 15px 12px;
+      color: var(--ash);
+      font-size: 8px;
+    }
+
+    .node-foot strong {
+      color: var(--brass-hot);
+      font-weight: 500;
+    }
+
+    .node-foot span {
+      color: var(--cyan);
+    }
+
+    body[data-filter="removed"] .added,
+    body[data-filter="added"] .removed {
+      display: none;
+    }
+
+    .bottomline {
+      position: absolute;
+      left: 17px;
+      right: 17px;
+      bottom: 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      color: var(--ash);
+      font-size: 9px;
+      pointer-events: none;
+    }
+
+    .bottomline strong {
+      color: var(--brass-hot);
+      font-weight: 500;
+    }
+
+    .binary-stream {
+      max-width: 55vw;
+      overflow: hidden;
+      color: rgba(85,221,210,.62);
+      letter-spacing: .25em;
+      white-space: nowrap;
+    }
+
+    body.showcase .chrome {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 26px;
+      background: rgba(0,0,0,.91);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease;
+    }
+
+    #modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-window {
+      position: relative;
+      width: min(1120px,100%);
+      max-height: 92vh;
+      overflow: auto;
+      border: 2px solid var(--brass);
+      background: linear-gradient(
+        145deg,
+        rgb(30,28,21),
+        rgb(8,11,10) 72%
+      );
+      box-shadow:
+        0 35px 110px rgba(0,0,0,.9),
+        inset 0 0 0 6px rgba(113,75,38,.19);
+      transform: translateY(18px) scale(.97);
+      transition: transform .25s ease;
+    }
+
+    #modal.open .modal-window {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-close {
+      position: absolute;
+      z-index: 5;
+      top: 12px;
+      right: 14px;
+      cursor: pointer;
+      padding: 6px 9px;
+      border: 1px solid var(--brass);
+      color: var(--brass-hot);
+      background: rgba(0,0,0,.5);
+      font-size: 10px;
+    }
+
+    .modal-head {
+      padding: 27px 30px 20px;
+      border-bottom: 1px solid var(--wire);
+      background: linear-gradient(
+        90deg,
+        rgba(113,75,38,.38),
+        transparent
+      );
+    }
+
+    .modal-head small {
+      color: var(--emerald);
+      font-size: 10px;
+    }
+
+    .modal-head h2 {
+      margin: 9px 0 8px;
+      color: var(--bone);
+      font-size: clamp(19px,3vw,29px);
+    }
+
+    .modal-head p {
+      max-width: 860px;
+      margin: 0;
+      color: var(--ash);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: minmax(320px,.95fr) minmax(350px,1.05fr);
+      gap: 22px;
+      padding: 22px 30px 30px;
+    }
+
+    .modal-visual {
+      position: relative;
+      min-height: 390px;
+      border: 2px solid var(--bronze);
+      background: rgb(5,7,6);
+      overflow: hidden;
+      box-shadow: inset 0 0 35px rgba(0,0,0,.78);
+    }
+
+    .modal-visual svg {
+      display: block;
+      width: 100%;
+      height: 390px;
+    }
+
+    .modal-copy h3 {
+      margin: 0 0 10px;
+      color: var(--brass-hot);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .modal-copy h3.future-heading {
+      margin-top: 23px;
+      color: var(--emerald);
+    }
+
+    .modal-copy ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .modal-copy li {
+      position: relative;
+      padding: 7px 9px 7px 22px;
+      border-bottom: 1px solid rgba(184,137,64,.14);
+      color: var(--bone);
+      font-size: 10px;
+      line-height: 1.45;
+    }
+
+    .modal-copy li::before {
+      position: absolute;
+      left: 3px;
+      font-weight: 900;
+    }
+
+    .modal-copy li.current::before {
+      content: "-";
+      color: var(--red);
+    }
+
+    .modal-copy li.future::before {
+      content: "+";
+      color: var(--emerald);
+    }
+
+    .modal-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      padding: 7px 9px;
+      border: 1px solid rgba(85,221,210,.37);
+      color: var(--cyan);
+      background: rgba(20,74,65,.13);
+      font-size: 9px;
+    }
+
+    .modal-note {
+      margin-top: 19px;
+      padding: 10px;
+      border-left: 2px solid var(--brass);
+      color: var(--ash);
+      background: rgba(113,75,38,.1);
+      font-size: 9px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1000px) {
+      #world {
+        transform:
+          translate(-50%,-50%)
+          rotateX(-4deg)
+          rotateY(-7deg)
+          scale(.49);
+      }
+
+      .status {
+        display: none;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .topbar {
+        height: 57px;
+        padding: 8px 11px;
+      }
+
+      .brand strong { font-size: 10px; }
+      .brand small { font-size: 8px; }
+
+      .toolbar {
+        top: 67px;
+        left: 11px;
+        right: 11px;
+      }
+
+      .legend {
+        top: auto;
+        right: 11px;
+        bottom: 55px;
+      }
+
+      #world {
+        transform:
+          translate(-50%,-50%)
+          rotateX(-3deg)
+          rotateY(-6deg)
+          scale(.36);
+      }
+
+      .modal-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .modal-visual,
+      .modal-visual svg {
+        min-height: 260px;
+        height: 260px;
+      }
+
+      .binary-stream {
+        display: none;
+      }
+
+      .telemetry {
+        bottom: 29px;
+        width: 90vw;
+        font-size: 7px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body data-filter="all">
+  <div id="app">
+    <canvas id="space" aria-hidden="true"></canvas>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <header class="topbar chrome">
+      <div class="brand">
+        <div class="sigil">HL</div>
+        <div>
+          <strong>2027 // SYSTEM EVOLUTION ARCHIVE</strong>
+          <small>GIT-DIFF VISION BOARD // HERETEK FORGE // HADRIAN LAZIC</small>
+        </div>
+      </div>
+      <div class="status">
+        <span class="status-dot"></span>
+        COGITATOR ONLINE // FORGE PRESSURE NOMINAL
+      </div>
+    </header>
+
+    <div class="toolbar chrome">
+      <div class="filters" role="group" aria-label="Git diff filter">
+        <button class="filter active" data-filter="all">ALL</button>
+        <button class="filter removed" data-filter="removed">- 2026</button>
+        <button class="filter added" data-filter="added">+ 2027</button>
+      </div>
+      <button id="reset" class="tool">RESET VIEW</button>
+      <button id="showcase" class="tool">SHOWCASE MODE</button>
+    </div>
+
+    <div class="legend chrome">
+      <div><b class="minus">- 2026 ARCHIVE STATE</b></div>
+      <div><b class="plus">+ 2027 TARGET STATE</b></div>
+      <div>DRAG THE FORGE // CLICK A NODE</div>
+    </div>
+
+    <div class="environment" aria-hidden="true">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+
+      <div class="rivet r1"></div>
+      <div class="rivet r2"></div>
+      <div class="rivet r3"></div>
+      <div class="rivet r4"></div>
+
+      <div class="status-block left">
+        <strong>COGITATOR STATUS</strong><br>
+        CACHE RESIDENCY: OPTIMAL<br>
+        BRANCH PREDICTION: STABLE<br>
+        NO FLOATING-POINT WASTE
+      </div>
+
+      <div class="status-block right">
+        <strong>HERETEK CHANNEL</strong><br>
+        ABOMINABLE INTELLIGENCE: CONTAINED<br>
+        HUMAN ARCHITECTURE: ACTIVE<br>
+        HOT LOOPS: MANUAL
+      </div>
+
+      <div class="data-stream a">
+        0001 0101 1010 0011 0110 0100 1111 0001
+      </div>
+
+      <div class="data-stream b">
+        0101 1110 0010 1001 0100 1101 0011 0110
+      </div>
+    </div>
+
+    <main id="scene" aria-label="Interactive 3D Git diff vision board">
+      <div id="world">
+        <div class="cable" style="--length:650px;--angle:205deg"><i></i></div>
+        <div class="cable" style="--length:650px;--angle:335deg"><i></i></div>
+        <div class="cable" style="--length:700px;--angle:163deg"><i></i></div>
+        <div class="cable" style="--length:700px;--angle:17deg"><i></i></div>
+        <div class="cable" style="--length:590px;--angle:90deg"><i></i></div>
+
+        <section class="core" aria-label="Central identity core">
+          <div class="core-kicker">
+            [ LOW-LEVEL SYSTEMS ARCHITECT // 0001 ]
+          </div>
+          <h1>
+            HADRIAN LAZIC
+            <span>MECHANICAL SYMPATHY</span>
+          </h1>
+          <div class="core-subtitle">
+            Pushing the limits of silicon, software, and the human mind.
+          </div>
+          <div class="core-rule"></div>
+          <div class="core-quote">
+            “Avoid the heap.<br>
+            Live on the stack &amp; L1 cache.”
+          </div>
+          <div class="core-meta">
+            <span>RUST</span>
+            <span>C / C++</span>
+            <span>BITWISE AI</span>
+          </div>
+        </section>
+
+        <div id="nodes"></div>
+      </div>
+    </main>
+
+    <div class="telemetry chrome">
+      <strong>TELEMETRY 0101:</strong>
+      2027 hardware goal // use the <strong>$1,000 prize</strong> toward a
+      higher-bandwidth GPU or larger FPGA //
+      <em>run an entire bitwise LLM directly in silicon</em>
+    </div>
+
+    <footer class="bottomline chrome">
+      <div>
+        <strong>DRAG</strong> rotate &nbsp;
+        <strong>SCROLL</strong> zoom &nbsp;
+        <strong>CLICK</strong> inspect
+      </div>
+      <div class="binary-stream">
+        0001 0101 1010 0011 0110 0100 1111 0001
+      </div>
+      <div>BUILD <strong>2027.01</strong></div>
+    </footer>
+
+    <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-window">
+        <button id="close-modal" class="modal-close">
+          ESC / CLOSE
+        </button>
+        <div id="modal-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const projects = [
+        {
+          tag: "0001",
+          title: "HIGH-SCHOOL FOUNDATIONS",
+          target: "SYSTEMS ARCHITECT",
+          visual: "foundations",
+          x: "-700px",
+          y: "-345px",
+          z: "30px",
+          r: "-3deg",
+          context:
+            "The first machine-language sparks: shipping low-level tools before the university gate opened.",
+          current: [
+            "Shipped LastStraw (immediate-mode Rust GUI framework, custom proc macros, 20,000 crates.io downloads)",
+            "Shipped TerimalRtdm (lightweight Rust TUI library, 2,500 downloads, minifb pixel-buffer backend)",
+            "Built TritonHacks Rust + SQLite team app (invite codes, live OpenStreetMap GPS, chat bubbles)",
+            "Built self-modifying evolutionary bytecode VM in vi on TTY-only Raspberry Pi Zero + AsmDna multi-threaded micro-assembly VM",
+            "Built MSR-Fuzzer (C brute-force MISC opcode search engine) & Morse-Code-Code-Plus esolang"
+          ],
+          future: [
+            "Push zero-dependency Rust (#![no_std]), ANSI C/C++, and inline asm (x86_64/ARM64/RISC-V/MIPS) to the bare-metal limit",
+            "Master L1/L2 cache residency, 64-byte alignment, hardware prefetchers, branchless ILP, and mechanical sympathy"
+          ],
+          stats: ["RUST", "C / C++", "INLINE ASM", "RISC-V"]
+        },
+        {
+          tag: "0010",
+          title: "BITWISEULTRONIC",
+          target: "NEXT-GEN BITWISE AI",
+          visual: "bitwise",
+          x: "700px",
+          y: "-350px",
+          z: "115px",
+          r: "3deg",
+          context:
+            "A solo-built proof that evolutionary AI can run hot, compact, and without IEEE-754 floats.",
+          current: [
+            "Solo-engineered BitwiseUltronic (57,733 lines of zero-dependency Rust Heads-Up Texas Hold'em AI)",
+            "77 KiB 4-layer bit-packed BNN (320->512->512->256->64), 1,344 neurons, 573,440 binary weights, 8,960 branchless u64 XNOR-POPCNT ops",
+            "Trained across 4,096 candidate iterations / 1 trillion+ simulated games via evolutionary weight mutation",
+            "Placed 17th in Round 6 of Chipzen.ai Season 17; solo SDSU AI Club presentation (Dec 2026); published ML preprint on Preprints.org"
+          ],
+          future: [
+            "Scale KrakNetML (dual-bitplane trinary layers, STE binary layers, LIF spiking neurons, 3-factor Hebbian plasticity)",
+            "Scale KovacBit (in-RAM XNOR/POPCNT vector search engine & RAG crate with dirty-flush binary snapshots)",
+            "Compete solo at DataHacks 2027 (Jan 16–17, UCSD): Bitwise AI Deep Packet Inspector & CVE Detector (KrakNetML + KovacBit + Koraknic + Linux kernel module + ESP32-C3 LCD + FPGA)"
+          ],
+          stats: ["77 KiB", "8,960 OPS", "1T+ GAMES", "17TH PLACE"]
+        },
+        {
+          tag: "0011",
+          title: "LOCAL LLM WORKFLOW",
+          target: "AI-ASSISTED ENGINEERING",
+          visual: "cluster",
+          x: "-700px",
+          y: "285px",
+          z: "-20px",
+          r: "-2deg",
+          context:
+            "Local models become supervised engineering instruments: fast glue, human-owned architecture, manual hot loops.",
+          current: [
+            "Configured heterogeneous home cluster on LAN/Tailscale (TYLOS desktop, laptops, M1 MacBook Air, Pi 5, Pi Zero 2 Ws, VisionFive 2 Lite RISC-V, ESP32s)",
+            "Self-hosting Qwen3.5-9B, Qwen3.6-35B-A3B, and Gemma-4-E4B locally via llama.cpp & Ollama",
+            "Using LLMs strictly for UI/boilerplate scaffolding while keeping core engine architecture manual"
+          ],
+          future: [
+            "Ship Radnik-0G (lightweight Rust local LLM agentic harness integrated with KovacBit RAG)",
+            "Eliminate reliance on slow/bloated cloud tools; accelerate hackathon execution with human-led architecture"
+          ],
+          stats: ["DEBIAN", "LAN / TAILSCALE", "LLAMA.CPP", "RADNIK-0G"]
+        },
+        {
+          tag: "0100",
+          title: "SDSU COURSEWORK",
+          target: "2027 CLEARANCE & LEADERSHIP",
+          visual: "clearance",
+          x: "700px",
+          y: "270px",
+          z: "20px",
+          r: "2deg",
+          context:
+            "Clear the academic gate so the rest of the year can be dedicated to computer science, invention, and leadership.",
+          current: [
+            "Completed Fall 2026 freshman semester at SDSU (A in CS 150/150L, 100.5% in rock history, MATH 150, BIOL 100)",
+            "Established daily 2-hour MTS commute routine reading TAOCP & x86_64/ARM/RISC-V/RDNA 3 manuals"
+          ],
+          future: [
+            "Clear Spring 2027: MATH 151, PHYS 195/195L, CS 160",
+            "Clear Summer 2027 (San Diego Mesa College): MATH 245 & STAT 250",
+            "Clear Fall 2027: PHYS 196 & MATH 254",
+            "Step into SDSU AI Club officer role & target top-tier SWE internship via LeetCode Hards + Summer 2027 OSS PRs"
+          ],
+          stats: ["SDSU", "MATH", "PHYSICS", "AI CLUB"]
+        },
+        {
+          tag: "0101",
+          title: "HARDWARE & VMS",
+          target: "2027 SILICON & OS INVENTIONS",
+          visual: "silicon",
+          x: "0px",
+          y: "590px",
+          z: "70px",
+          r: "-1deg",
+          context:
+            "The physical substrate for the next leap: cluster hardware, a starter FPGA, and operating-system-level ambition.",
+          current: [
+            "Built BitmaskWindow (zero-allocation compile-time bitmask isolation) & Zavod-Lang (L1-resident register VM)",
+            "Running starter FPGA + Wake-on-LAN cluster (350W–500W winter compute heating)"
+          ],
+          future: [
+            "Ship Koraknic monorepo (Ed25519 auth, 4 KiB page arenas, branchless multi-op VM across CPU/GPU/MCU/FPGA)",
+            "Build 3D Sparse Voxel Octree rigid-body physics locomotion sim driven by a zero-float bitwise neural net",
+            "Experiment with custom OS / FreeBSD fork with Ring-0 cluster integration & 2-bit LLM on Raspberry Pi Zero 2 W",
+            "Long-term target: invest prize funds in a higher-bandwidth GPU or larger FPGA to run an entire bitwise LLM directly in silicon"
+          ],
+          stats: ["FPGA", "RING-0", "SVO", "2-BIT LLM"]
+        }
+      ];
+
+      const art = {
+        foundations: `
+          <svg viewBox="0 0 800 350" role="img" aria-label="Rust crates, terminal TUI, and evolutionary VM schematic">
+            <rect width="800" height="350" fill="rgb(7,10,9)"/>
+            <g stroke="rgb(184,137,64)" fill="none" stroke-width="2">
+              <path d="M24 42h752M24 316h752"/>
+              <rect x="28" y="64" width="220" height="190"/>
+              <rect x="290" y="64" width="220" height="190"/>
+              <rect x="552" y="64" width="220" height="190"/>
+              <path d="M248 159h42M510 159h42"/>
+              <path d="M275 154l15 5-15 5M537 154l15 5-15 5"/>
+            </g>
+            <g fill="rgb(238,176,72)" font-family="monospace" font-size="18">
+              <text x="38" y="37">0001 // CRATES.IO ORIGIN</text>
+              <text x="45" y="91">LASTSTRAW</text>
+              <text x="45" y="122">RUST GUI</text>
+              <text x="45" y="151">PROC MACROS</text>
+              <text x="45" y="180">20,000 DOWNLOADS</text>
+              <text x="45" y="224">TERIMALRTDM</text>
+              <text x="45" y="247">2,500 DOWNLOADS</text>
+              <text x="309" y="91">TTY // VI</text>
+              <text x="309" y="121">TUI BUFFER</text>
+              <text x="309" y="151">PI ZERO</text>
+              <text x="309" y="181">SELF-MODIFYING VM</text>
+              <text x="309" y="222">ASMDNA</text>
+              <text x="309" y="246">MICRO-ASSEMBLY</text>
+              <text x="571" y="91">EVOLUTION</text>
+              <text x="571" y="121">BYTECODE</text>
+              <text x="571" y="151">MSR-FUZZER</text>
+              <text x="571" y="181">MORSE-CODE-CODE-PLUS</text>
+              <text x="571" y="222">SYSTEMS ARCHITECT</text>
+            </g>
+            <g stroke="rgb(63,218,135)" stroke-width="3">
+              <path d="M52 286h165M313 286h165M575 286h165"/>
+              <path d="M52 286v-15M84 286v-28M116 286v-18M148 286v-35M180 286v-24"/>
+              <path d="M313 286v-20M350 286v-35M387 286v-13M424 286v-29M461 286v-42"/>
+              <path d="M575 286v-15M610 286v-32M645 286v-22M680 286v-40M715 286v-27"/>
+            </g>
+            <text x="38" y="335" fill="rgb(85,221,210)" font-family="monospace" font-size="13">
+              RUST // SQLITE // C // VM CLUSTER // ZERO DEPENDENCY
+            </text>
+          </svg>
+        `,
+
+        bitwise: `
+          <svg viewBox="0 0 800 350" role="img" aria-label="BitwiseUltronic BNN topology">
+            <rect width="800" height="350" fill="rgb(7,10,9)"/>
+            <g stroke="rgb(184,137,64)" fill="none" stroke-width="2">
+              <path d="M22 42h756M22 316h756"/>
+              <rect x="38" y="86" width="88" height="170"/>
+              <rect x="184" y="68" width="88" height="206"/>
+              <rect x="330" y="68" width="88" height="206"/>
+              <rect x="476" y="78" width="88" height="186"/>
+              <rect x="622" y="105" width="88" height="132"/>
+              <path d="M126 171h58M272 171h58M418 171h58M564 171h58"/>
+              <path d="M170 166l14 5-14 5M316 166l14 5-14 5M462 166l14 5-14 5M608 166l14 5-14 5"/>
+            </g>
+            <g fill="rgb(238,176,72)" font-family="monospace" font-size="18">
+              <text x="38" y="37">0010 // BITWISEULTRONIC // 77 KiB</text>
+              <text x="50" y="116">320</text>
+              <text x="202" y="99">512</text>
+              <text x="348" y="99">512</text>
+              <text x="494" y="109">256</text>
+              <text x="640" y="136">64</text>
+              <text x="47" y="222">INPUT BITS</text>
+              <text x="193" y="242">XNOR</text>
+              <text x="339" y="242">XNOR</text>
+              <text x="485" y="232">POPCNT</text>
+              <text x="633" y="205">OUTPUT</text>
+            </g>
+            <g fill="rgb(63,218,135)" font-family="monospace" font-size="13">
+              <text x="48" y="144">u64 u64 u64</text>
+              <text x="194" y="145">BINARY WEIGHTS</text>
+              <text x="340" y="145">BRANCHLESS</text>
+              <text x="486" y="155">8,960 OPS</text>
+              <text x="638" y="177">ACTION</text>
+            </g>
+            <g stroke="rgb(85,221,210)" stroke-width="3">
+              <path d="M42 285h670"/>
+              <path d="M58 285v-16M75 285v-31M92 285v-22M109 285v-39"/>
+              <path d="M200 285v-24M220 285v-42M240 285v-18"/>
+              <path d="M356 285v-31M376 285v-45M396 285v-20"/>
+              <path d="M502 285v-39M522 285v-24M542 285v-48"/>
+              <path d="M650 285v-31M670 285v-19M690 285v-43"/>
+            </g>
+            <text x="38" y="335" fill="rgb(231,78,67)" font-family="monospace" font-size="13">
+              1,344 NEURONS // 573,440 BINARY WEIGHTS // 1T+ GAMES
+            </text>
+          </svg>
+        `,
+
+        cluster: `
+          <svg viewBox="0 0 800 350" role="img" aria-label="Heterogeneous home compute cluster topology">
+            <rect width="800" height="350" fill="rgb(7,10,9)"/>
+            <g stroke="rgb(184,137,64)" fill="none" stroke-width="2">
+              <path d="M22 42h756M22 316h756"/>
+              <circle cx="402" cy="176" r="63"/>
+              <circle cx="402" cy="176" r="46"/>
+              <path d="M402 113v-41M402 239v41M339 176h-42M465 176h42"/>
+              <path d="M357 131l-31-31M447 131l31-31M357 221l-31 31M447 221l31 31"/>
+            </g>
+            <g stroke="rgb(85,221,210)" fill="none" stroke-width="2">
+              <path d="M402 176L102 84M402 176L222 74M402 176L648 84"/>
+              <path d="M402 176L690 178M402 176L102 267M402 176L238 287M402 176L638 278"/>
+              <path d="M102 84h48v38h-48zM222 74h68v48h-68z"/>
+              <path d="M648 84h78v46h-78zM690 178h58v42h-58z"/>
+              <path d="M102 267h62v38h-62zM238 287h67v25h-67zM638 278h88v33h-88z"/>
+            </g>
+            <g fill="rgb(238,176,72)" font-family="monospace" font-size="15">
+              <text x="30" y="37">0011 // LOCAL COGITATOR MESH</text>
+              <text x="358" y="171">KOVACBIT</text>
+              <text x="365" y="190">RAG CORE</text>
+              <text x="48" y="78">TYLOS DESKTOP</text>
+              <text x="208" y="65">LAPTOPS</text>
+              <text x="640" y="75">M1 MAC</text>
+              <text x="677" y="170">PI 5</text>
+              <text x="50" y="258">PI ZERO 2 W</text>
+              <text x="226" y="282">VISIONFIVE 2</text>
+              <text x="624" y="269">ESP32S</text>
+            </g>
+            <g fill="rgb(63,218,135)" font-family="monospace" font-size="12">
+              <text x="50" y="103">DEBIAN // QWEN</text>
+              <text x="208" y="103">LAN / TAILSCALE</text>
+              <text x="644" y="103">APPLE SILICON</text>
+              <text x="685" y="206">EDGE NODE</text>
+              <text x="50" y="291">LOW POWER</text>
+              <text x="245" y="307">RISC-V</text>
+              <text x="655" y="300">MCU</text>
+            </g>
+            <text x="38" y="337" fill="rgb(231,78,67)" font-family="monospace" font-size="13">
+              RADNIK-0G // HUMAN-LED ARCHITECTURE // HOT LOOPS MANUAL
+            </text>
+          </svg>
+        `,
+
+        clearance: `
+          <svg viewBox="0 0 800 350" role="img" aria-label="SDSU academic and club clearance roadmap">
+            <rect width="800" height="350" fill="rgb(7,10,9)"/>
+            <g stroke="rgb(184,137,64)" fill="none" stroke-width="2">
+              <path d="M22 42h756M22 316h756"/>
+              <path d="M72 190h660"/>
+              <circle cx="122" cy="190" r="30"/>
+              <circle cx="330" cy="190" r="30"/>
+              <circle cx="530" cy="190" r="30"/>
+              <circle cx="708" cy="190" r="30"/>
+              <path d="M152 190h148M360 190h140M560 190h118"/>
+              <path d="M292 185l8 5-8 5M492 185l8 5-8 5M670 185l8 5-8 5"/>
+            </g>
+            <g fill="rgb(238,176,72)" font-family="monospace" font-size="16">
+              <text x="38" y="37">0100 // CLEARANCE ROADMAP // SDSU</text>
+              <text x="74" y="197">F26</text>
+              <text x="283" y="197">S27</text>
+              <text x="483" y="197">SUM27</text>
+              <text x="661" y="197">F27</text>
+              <text x="70" y="245">A CS150/150L</text>
+              <text x="245" y="245">MATH151</text>
+              <text x="442" y="245">MATH245</text>
+              <text x="620" y="245">PHYS196</text>
+            </g>
+            <g fill="rgb(63,218,135)" font-family="monospace" font-size="14">
+              <text x="71" y="128">COMPLETE</text>
+              <text x="262" y="128">CLEAR</text>
+              <text x="458" y="128">CLEAR</text>
+              <text x="642" y="128">LEAD</text>
+              <text x="241" y="278">PHYS195 / CS160</text>
+              <text x="423" y="278">STAT250</text>
+              <text x="583" y="278">MATH254</text>
+            </g>
+            <text x="38" y="337" fill="rgb(85,221,210)" font-family="monospace" font-size="13">
+              AI CLUB OFFICER // LEETCODE HARDS // SUMMER OSS PRs // SWE INTERNSHIP TARGET
+            </text>
+          </svg>
+        `,
+
+        silicon: `
+          <svg viewBox="0 0 800 350" role="img" aria-label="Koraknic FPGA, sparse voxel octree, and operating system schematic">
+            <rect width="800" height="350" fill="rgb(7,10,9)"/>
+            <g stroke="rgb(184,137,64)" fill="none" stroke-width="2">
+              <path d="M22 42h756M22 316h756"/>
+              <rect x="38" y="95" width="170" height="155"/>
+              <rect x="315" y="88" width="170" height="170"/>
+              <rect x="594" y="95" width="170" height="155"/>
+              <path d="M208 172h107M485 172h109"/>
+              <path d="M293 166l15 6-15 6M570 166l15 6-15 6"/>
+              <path d="M80 280h640"/>
+            </g>
+            <g stroke="rgb(85,221,210)" fill="none" stroke-width="2">
+              <rect x="80" y="130" width="86" height="86"/>
+              <path d="M62 145h18M62 173h18M62 201h18M166 145h18M166 173h18M166 201h18"/>
+              <path d="M104 112v18M136 112v18M104 216v18M136 216v18"/>
+              <rect x="348" y="120" width="104" height="104"/>
+              <path d="M348 147h-31M348 173h-31M348 199h-31M452 147h31M452 173h31M452 199h31"/>
+              <path d="M374 120V88M400 120V88M426 120V88M374 224v34M400 224v34M426 224v34"/>
+              <path d="M625 126h42v42h-42zM667 168h42v42h-42zM625 210h42v42h-42z"/>
+            </g>
+            <g fill="rgb(238,176,72)" font-family="monospace" font-size="16">
+              <text x="38" y="37">0101 // SILICON INVENTION FORGE</text>
+              <text x="58" y="118">FPGA</text>
+              <text x="60" y="238">BITWISE LLM</text>
+              <text x="330" y="111">KORAKNIC VM</text>
+              <text x="338" y="246">CPU GPU MCU FPGA</text>
+              <text x="604" y="118">SVO PHYSICS</text>
+              <text x="609" y="274">RING-0 OS</text>
+            </g>
+            <g fill="rgb(63,218,135)" font-family="monospace" font-size="13">
+              <text x="53" y="272">2-BIT IN SILICON</text>
+              <text x="342" y="276">4 KiB PAGE ARENAS</text>
+              <text x="614" y="292">ZERO-FLOAT NN</text>
+            </g>
+            <text x="38" y="337" fill="rgb(231,78,67)" font-family="monospace" font-size="13">
+              PRIZE FUNDS → HIGHER-BANDWIDTH GPU / LARGER FPGA → ENTIRE LLM IN SILICON
+            </text>
+          </svg>
+        `
+      };
+
+      const nodes = document.getElementById("nodes");
+      const modal = document.getElementById("modal");
+      const modalContent = document.getElementById("modal-content");
+      const world = document.getElementById("world");
+      const scene = document.getElementById("scene");
+      const body = document.body;
+
+      let rx = -5;
+      let ry = -8;
+      let zoom = .63;
+      let dragging = false;
+      let moved = false;
+      let startX = 0;
+      let startY = 0;
+      let startRx = 0;
+      let startRy = 0;
+
+      function safe(value) {
+        return String(value).replace(
+          /[&<>"']/g,
+          c => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            "\"": "&quot;",
+            "'": "&#039;"
+          }[c])
+        );
+      }
+
+      function visualMarkup(project, modalVisual = false) {
+        const klass = modalVisual ? "modal-visual" : "visual-frame";
+        return `<div class="${klass}">${art[project.visual]}</div>`;
+      }
+
+      function diffLines(project) {
+        const current = project.current
+          .map(line => `
+            <div class="diff-line removed">
+              <span class="sign">-</span>
+              <span>${safe(line)}</span>
+            </div>
+          `)
+          .join("");
+
+        const future = project.future
+          .map(line => `
+            <div class="diff-line added">
+              <span class="sign">+</span>
+              <span>${safe(line)}</span>
+            </div>
+          `)
+          .join("");
+
+        return `
+          ${current}
+          <div class="diff-line context">
+            <span class="sign">·</span>
+            <span>...</span>
+          </div>
+          ${future}
+        `;
+      }
+
+      function renderNode(project, index) {
+        return `
+          <article
+            class="node"
+            tabindex="0"
+            role="button"
+            aria-label="Inspect ${safe(project.title)}"
+            data-index="${index}"
+            style="
+              --x:${project.x};
+              --y:${project.y};
+              --z:${project.z};
+              --r:${project.r}
+            "
+          >
+            <div class="node-head">
+              <div>
+                <div class="node-tag">NODE ${project.tag} // DIFF</div>
+                <h2 class="node-title">
+                  ${safe(project.title)}<br>
+                  <em>→ ${safe(project.target)}</em>
+                </h2>
+              </div>
+              <div class="node-open">↗</div>
+            </div>
+
+            ${visualMarkup(project)}
+
+            <div class="diff">${diffLines(project)}</div>
+
+            <div class="node-foot">
+              <strong>OPEN FULL DIFF LOG</strong>
+              <span>${project.tag}</span>
+            </div>
+          </article>
+        `;
+      }
+
+      nodes.innerHTML = projects.map(renderNode).join("");
+
+      function openModal(project) {
+        const current = project.current
+          .map(line => `<li class="current">${safe(line)}</li>`)
+          .join("");
+
+        const future = project.future
+          .map(line => `<li class="future">${safe(line)}</li>`)
+          .join("");
+
+        modalContent.innerHTML = `
+          <div class="modal-head">
+            <small>
+              NODE ${project.tag} // FULL EXPANDED DIFF // 2026 → 2027
+            </small>
+            <h2 id="modal-title">
+              ${safe(project.title)} → ${safe(project.target)}
+            </h2>
+            <p>${safe(project.context)}</p>
+          </div>
+
+          <div class="modal-grid">
+            ${visualMarkup(project, true)}
+
+            <div class="modal-copy">
+              <h3>Current commit // 2026 archive</h3>
+              <ul>${current}</ul>
+
+              <h3 class="future-heading">Target commit // 2027 vision</h3>
+              <ul>${future}</ul>
+
+              <div class="modal-stats">
+                ${project.stats
+                  .map(stat => `<span class="stat">${safe(stat)}</span>`)
+                  .join("")}
+              </div>
+
+              <div class="modal-note">
+                SELF-CONTAINED VISUAL: crisp inline schematic generated inside
+                this file. No external asset dependency.
+              </div>
+            </div>
+          </div>
+        `;
+
+        modal.classList.add("open");
+        document.getElementById("close-modal").focus();
+      }
+
+      function closeModal() {
+        modal.classList.remove("open");
+      }
+
+      nodes.addEventListener("click", event => {
+        const node = event.target.closest(".node");
+
+        if (node && !moved) {
+          openModal(projects[Number(node.dataset.index)]);
+        }
+      });
+
+      nodes.addEventListener("keydown", event => {
+        if (
+          (event.key === "Enter" || event.key === " ") &&
+          event.target.matches(".node")
+        ) {
+          event.preventDefault();
+          openModal(projects[Number(event.target.dataset.index)]);
+        }
+      });
+
+      document
+        .getElementById("close-modal")
+        .addEventListener("click", closeModal);
+
+      modal.addEventListener("click", event => {
+        if (event.target === modal) closeModal();
+      });
+
+      document.querySelectorAll(".filter").forEach(button => {
+        button.addEventListener("click", () => {
+          document
+            .querySelectorAll(".filter")
+            .forEach(item => item.classList.remove("active"));
+
+          button.classList.add("active");
+          body.dataset.filter = button.dataset.filter;
+        });
+      });
+
+      function renderWorld() {
+        world.style.transform = `
+          translate(-50%,-50%)
+          rotateX(${rx}deg)
+          rotateY(${ry}deg)
+          scale(${zoom})
+        `;
+      }
+
+      document.getElementById("reset").addEventListener("click", () => {
+        rx = -5;
+        ry = -8;
+        zoom = .63;
+        world.classList.remove("manual");
+        renderWorld();
+      });
+
+      document
+        .getElementById("showcase")
+        .addEventListener("click", () => body.classList.toggle("showcase"));
+
+      scene.addEventListener("pointerdown", event => {
+        if (event.button !== 0 || event.target.closest("button")) return;
+
+        dragging = true;
+        moved = false;
+        startX = event.clientX;
+        startY = event.clientY;
+        startRx = rx;
+        startRy = ry;
+
+        world.classList.add("manual");
+        scene.classList.add("dragging");
+        scene.setPointerCapture(event.pointerId);
+      });
+
+      scene.addEventListener("pointermove", event => {
+        if (!dragging) return;
+
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+
+        if (Math.abs(dx) + Math.abs(dy) > 5) {
+          moved = true;
+        }
+
+        ry = Math.max(-38, Math.min(38, startRy + dx * .11));
+        rx = Math.max(-30, Math.min(30, startRx - dy * .09));
+
+        renderWorld();
+      });
+
+      function stopDrag(event) {
+        if (!dragging) return;
+
+        dragging = false;
+        scene.classList.remove("dragging");
+
+        try {
+          scene.releasePointerCapture(event.pointerId);
+        } catch (_) {}
+
+        setTimeout(() => {
+          moved = false;
+        }, 0);
+      }
+
+      scene.addEventListener("pointerup", stopDrag);
+      scene.addEventListener("pointercancel", stopDrag);
+
+      scene.addEventListener(
+        "wheel",
+        event => {
+          event.preventDefault();
+
+          zoom = Math.max(
+            .45,
+            Math.min(1.05, zoom - event.deltaY * .0007)
+          );
+
+          world.classList.add("manual");
+          renderWorld();
+        },
+        { passive: false }
+      );
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+          closeModal();
+          body.classList.remove("showcase");
+        }
+
+        if (
+          !modal.classList.contains("open") &&
+          event.key.toLowerCase() === "s"
+        ) {
+          body.classList.toggle("showcase");
+        }
+      });
+
+      const canvas = document.getElementById("space");
+      const ctx = canvas.getContext("2d");
+
+      let particles = [];
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth;
+        height = window.innerHeight;
+
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = width + "px";
+        canvas.style.height = height + "px";
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        particles = Array.from(
+          {
+            length: Math.min(
+              160,
+              Math.floor(width * height / 10000)
+            )
+          },
+          () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            z: Math.random(),
+            speed: .06 + Math.random() * .23,
+            size: Math.random() < .84 ? 1 : 2,
+            color: Math.random() < .68
+              ? "rgb(184,137,64)"
+              : "rgb(85,221,210)"
+          })
+        );
+      }
+
+      function drawCanvas(time) {
+        ctx.clearRect(0, 0, width, height);
+
+        const t = time * .001;
+
+        for (const particle of particles) {
+          particle.y -= particle.speed;
+
+          if (particle.y < -4) {
+            particle.y = height + 4;
+            particle.x = Math.random() * width;
+          }
+
+          ctx.globalAlpha = .10 + particle.z * .55;
+          ctx.fillStyle = particle.color;
+          ctx.fillRect(
+            particle.x + Math.sin(t * .3 + particle.x) * .25,
+            particle.y,
+            particle.size,
+            particle.size
+          );
+        }
+
+        ctx.globalAlpha = .08;
+        ctx.strokeStyle = "rgb(63,218,135)";
+
+        for (let y = (t * 18) % 48; y < height; y += 48) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = .045;
+        ctx.strokeStyle = "rgb(255,190,78)";
+
+        for (let x = 0; x < width; x += 84) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(drawCanvas);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+      requestAnimationFrame(drawCanvas);
+    })();
+  </script>
+</body>
+<
