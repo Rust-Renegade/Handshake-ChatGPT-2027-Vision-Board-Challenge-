@@ -1,0 +1,3 @@
+Title: 2027 // System Evolution Archive — Git-Diff Vision Board
+
+Description: An interactive, single-file git diff HEAD..2027 vision board comparing my Fall 2026 low-level systems engineering launchpad (BitwiseUltronic 77 KiB BNN, LastStraw/TerimalRtdm crates, Preprints.org ML preprint, SDSU freshman semester) against my 2027 targets (DataHacks 2027 Deep Packet Inspector, KrakNetML/KovacBit/Koraknic, custom OS/Ring-0 experiments, SDSU AI Club leadership, and running a full bitwise LLM on an FPGA). Drag to rotate, scroll to zoom, filter between - 2026 and + 2027 states, and click any node to inspect the full diff log.
